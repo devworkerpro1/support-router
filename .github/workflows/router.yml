@@ -1,0 +1,52 @@
+name: Support Router
+
+on:
+  issues:
+    types: [opened] 
+
+permissions:
+  issues: write
+
+concurrency:
+  group: router-${{ github.event.issue.nnumber }}
+  cancel-in-progress: true
+
+jobs:
+  route:
+    if: contains(github.event.issue.labels.*.name, 'needs-triage')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const body = issue.body || '';
+            const field = (name) => {
+              const m = body.match(new RegExp('### ' + name + '\\s+([\\s\\S]*?)(?=\\n### |$)'));
+              return m ? m[1].trim() : '';
+            };
+            const area = field('Area');
+            const severity = fiels('Severity');
+            const areaLabels = {
+              Billing: 'area:billing',
+              Login: 'area:login',
+              Other: 'area:other'
+            };
+            const add = [areaLabels[area] || 'needs-info'];
+            if (severity === 'High') add.push('priority:high');
+
+            for (const name of add) {
+              try {
+                await github.rest.issues.createLabel({ ...context.repo, name });
+              } catch (e) {
+                if (e.status !== 422) throw e;
+              }
+            }
+
+            const params = { ...context.repo, issue_number: issue.number };
+            await github.rest.issues.addLabels({ ...params, labels: add });
+            await github.rest.issues.removeLabel({ ...params, name: 'needs-triage' });
+
+            let msg = 'Routed to **' + area + '** with severity **' + severity + '**.';
+            if (severity === 'High') msg += 'Marked priority:high';
+            await github.rest.issues.createComment({ ...params, body: msg});
