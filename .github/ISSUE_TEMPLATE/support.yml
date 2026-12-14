@@ -1,7 +1,8 @@
 name: Support request
 description: Report a problem with the product
-title: "[Support]: "
-labels: ["needs-triage"]
+title: '[Support]: '
+labels: 
+  - needs-triage
 body:
   - type: dropdown
     id: area
