@@ -8,7 +8,7 @@ permissions:
   issues: write
 
 concurrency:
-  group: router-${{ github.event.issue.nnumber }}
+  group: router-${{ github.event.issue.number }}
   cancel-in-progress: true
 
 jobs:
@@ -26,7 +26,7 @@ jobs:
               return m ? m[1].trim() : '';
             };
             const area = field('Area');
-            const severity = fiels('Severity');
+            const severity = field('Severity');
             const areaLabels = {
               Billing: 'area:billing',
               Login: 'area:login',
